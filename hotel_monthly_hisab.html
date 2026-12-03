@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hotel Mahine Ka Hisab</title>
+<style>
+:root{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#172033;background:#f4f6fa}
+*{box-sizing:border-box}body{margin:0;padding:16px}.wrap{max-width:850px;margin:auto}
+header{background:#183b56;color:white;padding:20px;border-radius:18px;margin-bottom:15px}
+h1{font-size:23px;margin:0 0 5px}header p{margin:0;color:#d9e8f2;font-size:14px}
+.panel{background:white;border-radius:16px;padding:16px;margin:12px 0;box-shadow:0 3px 14px #1720330d}
+label{display:block;font-size:13px;font-weight:650;margin:10px 0 5px}
+input,select,button{font:inherit;width:100%;padding:12px;border:1px solid #d8deea;border-radius:10px;background:white}
+button{border:0;background:#176b87;color:white;font-weight:700;margin-top:13px;cursor:pointer}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.stat{padding:13px;border-radius:12px;background:#f0f5f8}.stat small{display:block;color:#586777}.stat strong{font-size:19px;display:block;margin-top:4px;overflow-wrap:anywhere}
+.income{color:#16834b}.expense{color:#c13b3b}.balance{color:#176b87}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:10px 6px;border-bottom:1px solid #edf0f4}th{color:#617080}
+.del{width:auto;padding:6px 9px;margin:0;background:#fff0f0;color:#b42318;font-size:12px}
+.note{font-size:12px;color:#64748b;line-height:1.5}.empty{text-align:center;color:#718096;padding:20px}
+@media(max-width:520px){.stats{grid-template-columns:1fr 1fr}.stats .stat:last-child{grid-column:span 2}.grid{grid-template-columns:1fr}table{font-size:12px}}
+</style></head>
+<body><div class="wrap">
+<header><h1>🏨 होटल महीने का हिसाब</h1><p>रोज़ की कमाई और खर्च लिखें — महीने का कुल हिसाब अपने आप बनेगा।</p></header>
+<section class="panel">
+<div class="grid"><div><label for="month">महीना चुनें</label><input type="month" id="month"></div><div><label for="currency">रकम</label><select id="currency"><option value="₹">₹ रुपये (INR)</option></select></div></div>
+</section>
+<section class="panel"><h3>महीने का सारांश</h3><div class="stats">
+<div class="stat"><small>कुल कमाई</small><strong class="income" id="income">₹0</strong></div>
+<div class="stat"><small>कुल खर्च</small><strong class="expense" id="expense">₹0</strong></div>
+<div class="stat"><small>बचा हुआ पैसा</small><strong class="balance" id="balance">₹0</strong></div>
+</div></section>
+<section class="panel"><h3>नई एंट्री जोड़ें</h3>
+<form id="entryForm">
+<div class="grid"><div><label>तारीख</label><input id="date" type="date" required></div><div><label>किस तरह की एंट्री?</label><select id="type"><option value="income">कमाई</option><option value="expense">खर्च</option></select></div></div>
+<div class="grid"><div><label>कैटेगरी</label><select id="category"><option>रूम/कमरा</option><option>रेस्टोरेंट/खाना</option><option>चाय-नाश्ता</option><option>अन्य कमाई</option><option>राशन/सामान</option><option>स्टाफ की सैलरी</option><option>बिजली/गैस/पानी</option><option>किराया</option><option>मरम्मत</option><option>अन्य खर्च</option></select></div><div><label>रकम (₹)</label><input id="amount" type="number" min="1" step="0.01" placeholder="जैसे 1500" required></div></div>
+<label>विवरण (वैकल्पिक)</label><input id="detail" maxlength="100" placeholder="जैसे सब्ज़ी खरीदी">
+<button type="submit">+ एंट्री सेव करें</button></form></section>
+<section class="panel"><h3>इस महीने की एंट्री</h3><div style="overflow-x:auto"><table><thead><tr><th>तारीख</th><th>कैटेगरी / विवरण</th><th>कमाई/खर्च</th><th>रकम</th><th></th></tr></thead><tbody id="rows"></tbody></table></div><div id="empty" class="empty">अभी कोई एंट्री नहीं है।</div></section>
+<section class="panel"><button id="export" type="button">⬇️ हिसाब CSV में डाउनलोड करें</button><p class="note">आपकी एंट्री इसी फोन के ब्राउज़र में सेव रहती हैं। ब्राउज़र का डेटा साफ़ करने या फोन बदलने पर डेटा मिट सकता है। इसलिए समय-समय पर CSV डाउनलोड करके रख लें।</p></section>
+</div>
+<script>
+const $=id=>document.getElementById(id), key='hotel-hisab-v1';
+let entries=[];try{entries=JSON.parse(localStorage.getItem(key)||'[]')}catch(e){entries=[]}
+const today=new Date(), iso=d=>{const x=new Date(d.getTime()-d.getTimezoneOffset()*60000);return x.toISOString().slice(0,10)};
+$('month').value=iso(today).slice(0,7);$('date').value=iso(today);
+const money=n=>'₹'+Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:2});
+function save(){localStorage.setItem(key,JSON.stringify(entries));render()}
+function render(){
+ const m=$('month').value, list=entries.filter(e=>e.date.startsWith(m)).sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
+ const inc=list.filter(e=>e.type==='income').reduce((s,e)=>s+e.amount,0), exp=list.filter(e=>e.type==='expense').reduce((s,e)=>s+e.amount,0);
+ $('income').textContent=money(inc);$('expense').textContent=money(exp);$('balance').textContent=money(inc-exp);
+ $('rows').innerHTML=list.map(e=>`<tr><td>${e.date.slice(8,10)}-${e.date.slice(5,7)}-${e.date.slice(0,4)}</td><td>${esc(e.category)}${e.detail?' · '+esc(e.detail):''}</td><td class="${e.type}">${e.type==='income'?'कमाई':'खर्च'}</td><td>${money(e.amount)}</td><td><button class="del" data-id="${e.id}">हटाएँ</button></td></tr>`).join('');
+ $('empty').style.display=list.length?'none':'block';
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+$('entryForm').addEventListener('submit',e=>{e.preventDefault();const amount=Number($('amount').value);if(!Number.isFinite(amount)||amount<=0)return;
+ entries.push({id:Date.now(),date:$('date').value,type:$('type').value,category:$('category').value,amount,detail:$('detail').value.trim()});$('amount').value='';$('detail').value='';save()});
+$('rows').addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(!b)return;if(confirm('यह एंट्री हटानी है?')){entries=entries.filter(x=>x.id!==Number(b.dataset.id));save()}});
+$('month').addEventListener('change',render);
+$('export').addEventListener('click',()=>{const m=$('month').value, list=entries.filter(e=>e.date.startsWith(m));const csv=[['Date','Type','Category','Amount','Details'],...list.map(e=>[e.date,e.type,e.category,e.amount,e.detail])].map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n');const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='hotel-hisab-'+m+'.csv';a.click();URL.revokeObjectURL(url)});
+render();
+</script></body></html>
